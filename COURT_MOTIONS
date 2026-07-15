@@ -1,0 +1,317 @@
+cat << 'EOF' > ~/Downloads/alabama_legal_drafter/app.py
+import streamlit as st
+import datetime
+
+# Page Configuration
+st.set_page_config(page_title="Alabama Legal Pleading & Motion Builder", layout="wide", page_icon="⚖️")
+
+# Styling Header
+st.title("⚖️ Alabama Legal Motion Builder & Rules Advisor")
+st.caption("Generate formal, court-ready pleadings and navigate local court rules.")
+
+# Sidebar Navigation
+st.sidebar.header("Navigation Panel")
+app_mode = st.sidebar.radio("Go to:", ["1. Draft a Motion/Petition", "2. Interactive Rules Advisor", "3. AlaFile Filing Guide"])
+
+# Helper function to generate motion text
+def generate_motion(data):
+    now = datetime.datetime.now()
+    year = now.strftime("%Y")
+    
+    # Capitalize the county and wrap in standard Alabama heading format
+    court_header = f"IN THE CIRCUIT COURT OF {data['county'].upper()} COUNTY, ALABAMA"
+    division_header = f"({data['court_division'].upper()} DIVISION)"
+    motion_header = data['motion_title'].upper()
+    
+    # Programmatic centering logic (standard 80-character court page width)
+    def center_text(text, width=80):
+        return text.center(width)
+
+    caption = f"""{center_text(court_header)}
+{center_text(division_header)}
+
+{data['plaintiff'].upper()},
+      {data['plaintiff_role']},
+
+v.                                 Case No.: {data['case_num']}
+                                   Judge: {data['judge'] if data['judge'] else 'Hon. Presiding Judge'}
+{data['defendant'].upper()},
+      {data['defendant_role']}.
+
+__________________________________________________________________
+
+{center_text(motion_header)}
+__________________________________________________________________
+
+COMES NOW the {data['filer_role']}, {data['filer_name']}, acting pro se, and respectfully moves this Honorable Court to enter an Order {data['action_sought']}. In support of this Motion, the {data['filer_role']} respectfully shows the Court as follows:
+
+I. JURISDICTION AND GROUNDWORK
+1. This Court possesses continuous equitable jurisdiction over the parties and the subject matter of this case.
+2. Under the Alabama Rules of Civil Procedure, this Court is empowered to oversee proceedings, schedule hearings, and grant the equitable relief requested herein.
+
+II. RELEVANT HEARING CONTEXT
+* This Motion specifically relates to the upcoming **{data['hearing_type']}** in this matter. 
+* Adequate notice and due process standards require that the parties are afforded a reasonable and timely opportunity to prepare, present evidence, and cross-examine witnesses regarding the issues scheduled for this specific proceeding.
+
+III. STATEMENT OF FACTS AND GROUNDS
+{data['facts_paragraphs']}
+
+IV. LEGAL ARGUMENT & RULES CITATION
+{data['legal_arguments']}
+
+V. PRAYER FOR RELIEF
+WHEREFORE, the {data['filer_role']} respectfully requests that this Honorable Court enter an Order:
+A. Granting this Motion in its entirety;
+B. {data['prayer_a']};
+C. {data['prayer_b']}; and
+D. Granting such other, further, or different relief to which the {data['filer_role']} may be equitably and legally entitled.
+
+Respectfully submitted,
+
+Dated: {now.strftime("%B %d")}, {year}.
+
+__________________________________
+{data['filer_name']}, Pro Se
+{data['filer_address']}
+Phone: {data['filer_phone']}
+Email: {data['filer_email']}
+
+
+CERTIFICATE OF SERVICE
+I hereby certify that a true and correct copy of the foregoing pleading has been served upon all parties of record and/or their respective legal counsel via {data['service_method']} on this {now.strftime("%d")} day of {now.strftime("%B")}, {year}.
+
+Served to:
+{data['recipient_info']}
+
+__________________________________
+{data['filer_name']}, Pro Se
+"""
+    return caption
+
+# Mode 1: Motion Builder
+if app_mode == "1. Draft a Motion/Petition":
+    st.header("📝 Custom Motion & Petition Builder")
+    st.write("Fill in the fields below to draft your court document. Headers and titles are automatically centered.")
+    
+    col1, col2 = st.columns([1, 1])
+    
+    with col1:
+        st.subheader("Case Caption & Headers")
+        county = st.text_input("Alabama County:", value="Marshall")
+        court_division = st.selectbox("Court Division:", ["Domestic Relations", "Civil", "Juvenile", "Criminal", "Probate"])
+        case_num = st.text_input("Case Number:", value="DR-2026-000000.00")
+        judge = st.text_input("Judge's Name (Optional):")
+        
+        col_p, col_d = st.columns(2)
+        with col_p:
+            plaintiff = st.text_input("Plaintiff / Petitioner Name:")
+            plaintiff_role = st.selectbox("Plaintiff's Role:", ["Plaintiff", "Petitioner", "Defendant", "Respondent"], index=0)
+        with col_d:
+            defendant = st.text_input("Defendant / Respondent Name:")
+            defendant_role = st.selectbox("Defendant's Role:", ["Defendant", "Respondent", "Plaintiff", "Petitioner"], index=0)
+            
+        st.subheader("Filer Information (You)")
+        filer_name = st.text_input("Your Full Name:")
+        filer_role = st.selectbox("Your Role in Case:", ["Plaintiff", "Petitioner", "Defendant", "Respondent"])
+        filer_address = st.text_area("Your Mailing Address:")
+        col_c1, col_c2 = st.columns(2)
+        with col_c1:
+            filer_phone = st.text_input("Your Phone Number:")
+        with col_c2:
+            filer_email = st.text_input("Your Email Address:")
+
+    with col2:
+        st.subheader("Hearing Type & Pleading Specifics")
+        
+        # 1. COMPREHENSIVE HEARING TYPE DROPDOWN
+        hearing_type = st.selectbox("Select Relevant Hearing Type:", [
+            "Pendente Lite Hearing (Temporary Orders)",
+            "Temporary Custody Review Hearing",
+            "Emergency / Ex Parte Custody Hearing",
+            "Final Custody / Divorce Trial on the Merits",
+            "Custody Modification Hearing",
+            "Child Support Modification Hearing",
+            "Rule 16 Pre-Trial / Scheduling Conference",
+            "Status Conference / Case Management Hearing",
+            "Rule 12 Motion to Dismiss Hearing",
+            "Rule 56 Summary Judgment Hearing",
+            "Rule 37 Motion to Compel Discovery Hearing",
+            "Motion for Continuance / Postponement Hearing",
+            "Rule 59 Motion for New Trial / Reconsideration Hearing",
+            "Rule 60 Motion to Set Aside / Vacate Judgment Hearing",
+            "Rule 55 Default Judgment Hearing",
+            "Rule 70 / Contempt & Sanctions Enforcement Hearing",
+            "Domestic Violence PFA (Protection From Abuse) Hearing",
+            "DHR Dependency / Shelter Care Hearing",
+            "DHR Permanency Review Hearing",
+            "Administrative / Child Support Enforcement Hearing"
+        ])
+        
+        # 2. PLEADING TEMPLATE PRESET
+        motion_preset = st.selectbox("Pleading Preset Options (Choose 'Custom' to write your own):", [
+            "Custom Motion / Pleading",
+            "Motion to Set Aside Order (Due to Lack of Adequate Notice)",
+            "Motion to Remove Guardian ad Litem (GAL)",
+            "Motion for Continuance (Postpone Hearing)",
+            "Motion to Compel Discovery"
+        ])
+        
+        # Define baseline defaults depending on preset state
+        if motion_preset == "Motion to Set Aside Order (Due to Lack of Adequate Notice)":
+            init_title = "MOTION TO SET ASIDE ORDER AND REQUEST FOR NEW HEARING"
+            init_action = "setting aside the court order entered in the filer's involuntary absence and scheduling a new, properly noticed hearing"
+            init_facts = ("1. This Court scheduled a hearing on [Insert Date of Missed Hearing] at [Insert Time].\n"
+                          "2. The Filer received actual notice of this hearing less than twenty-four (24) hours prior to the scheduled start time.\n"
+                          "3. At the time notice was received, the Filer was physically outside of the jurisdiction/state on pre-planned travel to [Insert City, State].\n"
+                          "4. Due to the extreme lack of advance notice, it was a physical impossibility for the Filer to return, prepare, or attend.\n"
+                          "5. The Filer has a good-faith defense and substantial evidence to present regarding the child's best interests.")
+            init_legal = ("* **Rule 6(d) ARCP Notice Standard:** Requires that written motions and notices of hearings be served at least 5 days prior to a hearing unless ordered otherwise.\n"
+                          "* **Due Process Protections:** Under Alabama case law, custody determinations made without reasonable, timely notice and an opportunity to be heard violate constitutional due process (*N.J.D. v. Dep't of Human Res.*).\n"
+                          "* **Rule 59 / Rule 60 ARCP:** Empowers the court to set aside judgments or orders to correct fundamental procedural errors and ensure justice is served.")
+            init_prayer_a = "Setting aside and completely vacating the custody/visitation order entered on [Insert Date]"
+            init_prayer_b = "Scheduling a new hearing on these issues with sufficient advance notice given to all parties"
+
+        elif motion_preset == "Motion to Remove Guardian ad Litem (GAL)":
+            init_title = "MOTION TO REMOVE GUARDIAN AD LITEM AND TO STRIKE RECOMMENDATIONS"
+            init_action = "removing the court-appointed Guardian ad Litem (GAL) due to severe conflicts of interest, bias, and inappropriate conduct"
+            init_facts = ("1. Zanna McCormick was previously appointed to serve as the Guardian ad Litem in this matter.\n"
+                          "2. The Guardian ad Litem is bound to maintain strict neutrality and objectivity in advocating for the child's best interests.\n"
+                          "3. A severe, non-professional personal conflict of interest exists because the Guardian ad Litem maintains an active personal relationship with the parent's sibling.\n"
+                          "4. The GAL has leveraged this relationship to conduct a heavily biased investigation and carry out a campaign of targeted harassment against the filer.")
+            init_legal = ("* **Conflict of Interest Standards:** Under Rule 1.7 of the Alabama Rules of Professional Conduct, an attorney must not represent a client if the representation is materially limited by personal relationships. The Alabama State Bar has established that Guardians ad Litem function as attorney-advocates and are bound by these same ethical codes (Ethics Opinion RO 2000-02).\n"
+                          "* **Best Interests Rule:** The Supreme Court of Alabama mandates that the child's welfare is the court's primary concern (*Ex parte Devine*, 398 So. 2d 686). A biased or compromised GAL cannot safeguard this interest.\n"
+                          "* **Due Process:** Parents hold a fundamental liberty interest in child custody protected by due process (*Ex parte E.R.G.*, 73 So. 3d 1151). Factual evaluations submitted by an actively hostile, non-neutral officer violate fundamental fairness.")
+            init_prayer_a = "Removing Zanna McCormick from her duties as Guardian ad Litem immediately"
+            init_prayer_b = "Striking and completely disregarding any recommendations or reports filed by the GAL to date"
+            
+        elif motion_preset == "Motion for Continuance (Postpone Hearing)":
+            init_title = "MOTION FOR CONTINUANCE"
+            init_action = "postponing and rescheduling the hearing currently set for [Insert Date]"
+            init_facts = ("1. This matter is currently set for a hearing on [Insert Date] at [Insert Time].\n"
+                          "2. The filer requires a brief postponement due to [Reason, e.g., medical emergency / critical witness unavailability / needing time to review discovery].\n"
+                          "3. This request is made in good faith and not for the purpose of undue delay.")
+            init_legal = "* **Rule 40 of the Alabama Rules of Civil Procedure:** Grants the trial court broad discretion to reschedule proceedings to ensure fair trial standards. Continuing a trial date is appropriate where good cause is shown and no prejudice will result to the opposing party."
+            init_prayer_a = "Rescheduling the current hearing to a date convenient for all parties"
+            init_prayer_b = "Extending any related pleading deadlines accordingly"
+            
+        elif motion_preset == "Motion to Compel Discovery":
+            init_title = "MOTION TO COMPEL DISCOVERY"
+            init_action = "compelling the opposing party to fully answer outstanding discovery requests"
+            init_facts = ("1. Filer served discovery requests (Interrogatories and Requests for Production) on the opposing party on [Insert Date].\n"
+                          "2. Over 30 days have elapsed since service, and the opposing party has failed or refused to provide sufficient answers.\n"
+                          "3. Filer has made good-faith attempts to resolve this issue without court intervention.")
+            init_legal = "* **Rule 37 of the Alabama Rules of Civil Procedure:** Explicitly permits a party to apply to the court for an order compelling discovery responses when an opposing party fails to answer interrogatories or produce requested items."
+            init_prayer_a = "Ordering the opposing party to produce all requested documents within 10 days"
+            init_prayer_b = "Awarding any reasonable costs incurred in filing this motion"
+            
+        else: # Custom option
+            init_title = "MOTION FOR [DESIRED ACTION]"
+            init_action = "granting relief"
+            init_facts = "1. Enter your chronological facts here.\n2. State exactly what happened."
+            init_legal = "* Cite specific Alabama Rules of Civil Procedure or Code of Alabama sections that support your arguments."
+            init_prayer_a = "Granting the specific relief requested"
+            init_prayer_b = "Granting any further relief as the Court deems equitable"
+
+        # Read directly from variables, keeping any adjustments you type
+        motion_title = st.text_input("Pleading Title:", value=init_title)
+        action_sought = st.text_input("Briefly state what you want the court to do:", value=init_action)
+        facts_paragraphs = st.text_area("Factual Grounds (Chronological List):", value=init_facts, height=150)
+        legal_arguments = st.text_area("Legal Support & Authority:", value=init_legal, height=120)
+        prayer_a = st.text_input("Prayer for Relief A (Specific request):", value=init_prayer_a)
+        prayer_b = st.text_input("Prayer for Relief B (Alternative request):", value=init_prayer_b)
+        
+        st.subheader("Service & Delivery")
+        service_method = st.selectbox("Service Method Used:", ["AlaFile Electronic Service", "U.S. Certified Mail", "Hand-Delivery"])
+        recipient_info = st.text_area("Recipient Details (Opposing counsel / GAL name and address):", value="Name:\nAddress:")
+
+    # Generate Output
+    st.markdown("---")
+    st.subheader("📋 Generated Document Draft")
+    
+    # Store and map all variables
+    motion_data = {
+        "county": county, "court_division": court_division, "case_num": case_num, "judge": judge,
+        "plaintiff": plaintiff, "plaintiff_role": plaintiff_role,
+        "defendant": defendant, "defendant_role": defendant_role,
+        "filer_name": filer_name, "filer_role": filer_role,
+        "filer_address": filer_address, "filer_phone": filer_phone,
+        "filer_email": filer_email, "motion_title": motion_title,
+        "action_sought": action_sought, "facts_paragraphs": facts_paragraphs,
+        "legal_arguments": legal_arguments, "prayer_a": prayer_a, "prayer_b": prayer_b,
+        "service_method": service_method, "recipient_info": recipient_info,
+        "hearing_type": hearing_type
+    }
+    
+    final_text = generate_motion(motion_data)
+    
+    st.text_area("Copy your drafted motion below:", value=final_text, height=450)
+    st.download_button(
+        label="📥 Download Draft as Text File",
+        data=final_text,
+        file_name=f"{motion_title.lower().replace(' ', '_')}.txt",
+        mime="text/plain"
+    )
+
+# Mode 2: Rules Advisor
+elif app_mode == "2. Interactive Rules Advisor":
+    st.header("💡 Alabama Civil Rules Advisor")
+    st.write("Browse standard rules and timeline restrictions defined by the Alabama Rules of Civil Procedure (ARCP).")
+    
+    st.info("⚠️ **Legal Notice:** This tool acts as an informational guide to court rules. It does not replace professional legal representation.")
+    
+    rule_category = st.selectbox("Select Rule Category:", [
+        "Pleadings & Timeline Requirements",
+        "Guardian ad Litem (GAL) Guidelines",
+        "Dispositive Motions (Dismissal / Summary Judgment)"
+    ])
+    
+    if rule_category == "Pleadings & Timeline Requirements":
+        st.markdown("""
+        ### Key Time Limits & Rules (ARCP)
+        * **Rule 3 (Commencement):** A civil action starts instantly upon filing the initial complaint.
+        * **Rule 4 (Service of Process):** Process must be served within **120 days** of filing. Failure to do so can result in dismissal.
+        * **Rule 12 Response Window:** After being served, a defendant has exactly **30 days** to file an Answer or a Rule 12 Motion to Dismiss.
+        * **Rule 59 (New Trial):** Any post-trial motion to set aside a judgment or request a new trial must be filed within **30 days** of the judgment's entry.
+        """)
+        
+    elif rule_category == "Guardian ad Litem (GAL) Guidelines":
+        st.markdown("""
+        ### Guardian ad Litem Appointment & Rules
+        * **Rule 17(d) ARCP:** Mandates that the court *must* appoint a Guardian ad Litem to protect minors or incapacitated individuals who do not have a representative.
+        * **Ala. Code § 12-15-304 (Juvenile Dependency):** Rules require specialized training for GALs and specify they must carry out an objective, complete home and background investigation.
+        * **State Bar Ethics Advisory RO 2000-02:** Concludes that GALs act in an attorney role. They are strictly bound by the Rules of Professional Conduct, including Rule 1.7 (Conflicts of Interest) and rules prohibiting *ex parte* (private) communication with the judge.
+        """)
+        
+    elif rule_category == "Dispositive Motions (Dismissal / Summary Judgment)":
+        st.markdown("""
+        ### Dismissal & Summary Judgment
+        * **Rule 12(b)(6) Motion to Dismiss:** Used to challenge the *legal sufficiency* of a complaint before any evidence is gathered. The court must treat all factual allegations made by the filer as true.
+        * **Rule 56 Summary Judgment:** A motion filed to end the lawsuit without a trial, alleging there is 'no genuine issue of material fact' and the moving party is entitled to judgment under current law.
+        """)
+
+# Mode 3: AlaFile Filing Guide
+elif app_mode == "3. AlaFile Filing Guide":
+    st.header("🖥️ How to File Your Motion Electronically (AlaFile)")
+    st.write("Pro Se (self-represented) litigants are permitted to use Alabama's electronic filing system (*AlaFile*).")
+    
+    st.markdown("""
+    ### Step-by-Step AlaFile Registration and Filing Workflow:
+    
+    1. **Register Online:**
+       * Go to [https://efile.alacourt.gov/](https://efile.alacourt.gov/) and select **Pro Se Individual** registration.
+       * Complete the online form, providing your physical address and email address.
+       
+    2. **In-Person Verification (Required):**
+       * Print the *Pro Se Application and Request for Access to the AlaFile System* form generated during registration.
+       * Take the signed paper form, your driver's license/photo ID, and your registration email to your **local county Circuit Court Clerk's office** (e.g., Guntersville Courthouse in Marshall County).
+       * The clerk will verify your identity in the database and activate your account.
+       
+    3. **Associate with Your Existing Case:**
+       * Log in to AlaFile. If you are filing inside an *already open case*, you must contact the clerk's office and request that they 'Associate' your newly verified Pro Se account with your active Case Number.
+       
+    4. **Submit Your Motion:**
+       * Upload your drafted document as a **PDF**.
+       * Complete the **State of Alabama Civil Motion Cover Sheet (AOC Form)** which is generated automatically inside the portal.
+       * Submit and pay any associated motion filing fees (usually no charge for standard custody or scheduling motions, but check local courthouse guidelines).
+    """)
+EOF
